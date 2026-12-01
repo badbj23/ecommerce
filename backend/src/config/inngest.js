@@ -19,6 +19,17 @@ const syncUser = inngest.createFunction(
         console.log("=== SYNC USER START ===");
 
         await connectDB();
+        console.log("=== DATABASE DIAGNOSTICS ===");
+
+        console.log("Default database:", mongoose.connection.name);
+
+        console.log("User model database:", User.db.name);
+
+        console.log("User model collection:", User.collection.name);
+
+        console.log("User model readyState:", User.db.readyState);
+
+        console.log("============================");
 
         console.log("MongoDB readyState:", mongoose.connection.readyState);
         console.log("MongoDB database:", mongoose.connection.name);
