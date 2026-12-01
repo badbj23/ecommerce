@@ -8,7 +8,8 @@
   },
   "scripts": {
     "build": "npm install --prefix backend --no-audit --no-fund",
-    "start": "npm run start --prefix backend"
+    "start": "npm run start --prefix backend",
+
   },
   "repository": {
     "type": "git",
