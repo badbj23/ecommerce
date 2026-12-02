@@ -26,6 +26,12 @@ export const productApi = {
         );
         return data;
     },
+
+    delete: async (productid) => {
+        const { data } = await axiosInstance.delete(`/admin/products/${productid}`,);
+        return data;
+    },
+
 };
 
 export const OrderApi = {

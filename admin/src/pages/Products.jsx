@@ -61,11 +61,16 @@ function Products() {
         resetForm();
     };
 
+
     const productMutation = useMutation({
-        mutationFn: productApi.create,
+        mutationFn: ({ formData, token }) =>
+            productApi.create(formData, token),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["products"] });
             closeModal();
+        },
+        onError: (error) => {
+            console.error("Create product failed:", error.response?.data || error);
         },
     });
 
@@ -75,11 +80,17 @@ function Products() {
             queryClient.invalidateQueries({ queryKey: ["products"] });
             closeModal();
         },
+        onError: (error) => {
+            console.error("Update product failed:", error.response?.data || error);
+            alert(error.response?.data?.message || "Failed to update product.");
+        },
     });
+
 
     const deleteProduct = useMutation({
         mutationFn: productApi.delete,
         onSuccess: () => {
+            closeModal()
             queryClient.invalidateQueries({ queryKey: ["products"] });
         },
     });
@@ -123,7 +134,8 @@ function Products() {
         ));
     };
 
-    const handleSubmit = (e) => {
+
+    const handleSubmit = async (e) => {
         e.preventDefault();
 
         if (
@@ -141,27 +153,43 @@ function Products() {
             return;
         }
 
-        const formDataToSend = new FormData();
+        try {
+            const token = await getToken();
 
-        formDataToSend.append("name", formData.name);
-        formDataToSend.append("category", formData.category);
-        formDataToSend.append("price", formData.price);
-        formDataToSend.append("stock", formData.stock);
-        formDataToSend.append("description", formData.description);
+            if (!token) {
+                throw new Error("Authentication token is missing.");
+            }
 
-        images.forEach((image) => {
-            formDataToSend.append("images", image);
-        });
+            const formDataToSend = new FormData();
 
-        if (actualProduct) {
-            updateProduct.mutate({
-                id: actualProduct._id,
-                formData: formDataToSend,
+            formDataToSend.append("name", formData.name);
+            formDataToSend.append("category", formData.category);
+            formDataToSend.append("price", formData.price);
+            formDataToSend.append("stock", formData.stock);
+            formDataToSend.append("description", formData.description);
+
+            images.forEach((image) => {
+                formDataToSend.append("images", image);
             });
-        } else {
-            productMutation.mutate(formDataToSend);
+
+            if (actualProduct) {
+                updateProduct.mutate({
+                    id: actualProduct._id,
+                    formData: formDataToSend,
+                    token,
+                });
+            } else {
+                productMutation.mutate({
+                    formData: formDataToSend,
+                    token,
+                });
+            }
+        } catch (error) {
+            console.error("Product submission error:", error);
+            alert(error.message || "Unable to save product.");
         }
     };
+
 
     const handleDelete = (product) => {
         if (window.confirm(`Delete ${product.name}?`)) {
@@ -258,7 +286,7 @@ function Products() {
 
                                         <button
                                             className="btn btn-square btn-ghost text-error"
-                                            onClick={() => handleDelete(product)}
+                                            onClick={() => deleteProduct.mutate(product._id)}
                                             disabled={deleteProduct.isPending}
                                             aria-label={`Delete ${product.name}`}
                                         >

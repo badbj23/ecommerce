@@ -2,6 +2,8 @@ import cloudinary from "../config/cloud.js";
 import {Product} from "../models/product.model.js";
 import {Order} from "../models/order.model.js";
 import {User} from "../models/user.model.js";
+import { Readable } from "stream";
+
 
 
 export async function createProduct(req, res) {
@@ -10,13 +12,12 @@ export async function createProduct(req, res) {
 
         if (
             !name ||
-            !description ||
             price === undefined ||
             stock === undefined ||
             !category
         ) {
             return res.status(400).json({
-                message: "All fields are required",
+                message: "All required fields must be provided",
             });
         }
 
@@ -32,25 +33,22 @@ export async function createProduct(req, res) {
             });
         }
 
-        const uploadPromises = req.files.map((file) =>
-            cloudinary.uploader.upload(file.path, {
-                folder: "products",
-            })
+        // Upload all selected images to Cloudinary.
+        const uploadResults = await Promise.all(
+            req.files.map((file) => uploadToCloudinary(file))
         );
 
-        const uploadResults = await Promise.all(uploadPromises);
-
-        const imageURL = uploadResults.map(
+        const imageURLs = uploadResults.map(
             (result) => result.secure_url
         );
 
         const product = await Product.create({
             name,
-            description,
+            description: description || "",
             price: parseFloat(price),
             stock: parseInt(stock, 10),
             category,
-            images: imageURL,
+            images: imageURLs,
         });
 
         return res.status(201).json(product);
@@ -99,6 +97,7 @@ export async function getAllOrders(_, res) {
 }
 
 
+
 export async function updateProduct(req, res) {
     try {
         const { id } = req.params;
@@ -119,23 +118,26 @@ export async function updateProduct(req, res) {
         if (category !== undefined) product.category = category;
 
         if (req.files?.length) {
-            if (req.files.length > 3) {
+            const existingImages = product.images || [];
+
+            if (existingImages.length + req.files.length > 3) {
                 return res.status(400).json({
                     message: "Maximum of 3 images allowed",
                 });
             }
 
             const uploadResults = await Promise.all(
-                req.files.map((file) =>
-                    cloudinary.uploader.upload(file.path, {
-                        folder: "products",
-                    })
-                )
+                req.files.map((file) => uploadToCloudinary(file))
             );
 
-            product.images = uploadResults.map(
+            const newImageURLs = uploadResults.map(
                 (result) => result.secure_url
             );
+
+            product.images = [
+                ...existingImages,
+                ...newImageURLs,
+            ];
         }
 
         await product.save();
@@ -151,6 +153,7 @@ export async function updateProduct(req, res) {
         });
     }
 }
+
 
 
 export async function updateOrder(req, res) {
@@ -189,7 +192,7 @@ export async function updateOrder(req, res) {
 export async function getAllCustos(_, res) {
     try{
         const custos = await User.find().sort({createdAt: -1});
-        req.status(200).json({custos});
+        res.status(200).json({custos});
 
     } catch (error) {
         console.error("error getting custos", error);
@@ -225,5 +228,55 @@ export async function getStats(req, res) {
     } catch (error) {
         console.error("error getting stats", error);
         res.status(500).json({message:"something went wrong"})
+    }
+}
+
+const uploadToCloudinary = (file) => {
+    return new Promise((resolve, reject) => {
+        if (!file?.buffer) {
+            return reject(new Error("Uploaded image buffer is missing."));
+        }
+
+        const stream = cloudinary.uploader.upload_stream(
+            {
+                folder: "ecommerce-products",
+                resource_type: "image",
+            },
+            (error, result) => {
+                if (error) {
+                    return reject(error);
+                }
+
+                resolve(result);
+            }
+        );
+
+        Readable.from(file.buffer).pipe(stream);
+    });
+};
+
+export async function deleteProduct(req, res) {
+    try {
+        const { id } = req.params;
+
+        const product = await Product.findByIdAndDelete(id);
+
+        if (!product) {
+            return res.status(404).json({
+                message: "Product not found"
+            });
+        }
+
+        return res.status(200).json({
+            message: "Product deleted successfully"
+        });
+
+    } catch (error) {
+        console.error("Delete product error:", error);
+
+        return res.status(500).json({
+            message: "Failed to delete product",
+            error: error.message
+        });
     }
 }
