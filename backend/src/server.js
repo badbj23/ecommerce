@@ -59,7 +59,9 @@ app.use(cors({
 
 app.use(
     clerkMiddleware({
-        secret: process.env.CLERK_SECRET_KEY
+        secretKey: process.env.CLERK_SECRET_KEY,
+        publishableKey: process.env.CLERK_PUBLISHABLE_KEY,
+        signInUrl: "/login"
     })
 );
 
@@ -130,17 +132,19 @@ app.get("/api/health", (req, res) => {
 });
 
 // Serve frontend files in production
-if (ENV.NODE_ENV === "production") {
+const isProduction =
+    String(ENV.NODE_ENV).trim().toLowerCase() === "production";
 
-    if (!fs.existsSync(indexPath)) {
-        console.error("Frontend index.html not found:", indexPath);
-    }
+console.log("Is production:", isProduction);
+
+if (isProduction) {
+    console.log("Registering frontend routes...");
+
+    console.log("Frontend index exists:", fs.existsSync(indexPath));
 
     app.use(express.static(adminPath));
 
-    // React Router fallback
     app.use((req, res, next) => {
-
         if (
             req.method !== "GET" ||
             req.path.startsWith("/api/") ||
@@ -149,16 +153,7 @@ if (ENV.NODE_ENV === "production") {
             return next();
         }
 
-        res.sendFile(indexPath, (error) => {
-            if (error) {
-                console.error("Frontend fallback error:", error);
-                if (!res.headersSent) {
-                    res.status(error.statusCode || 500).send(
-                        "Unable to load frontend"
-                    );
-                }
-            }
-        });
+        res.sendFile(indexPath);
     });
 }
 
