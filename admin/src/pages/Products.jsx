@@ -120,6 +120,11 @@ function Products() {
             alert("Maximum of 3 images allowed");
             return;
         }
+        setImagePreviews.forEach((url) => {
+            if(url.startsWith("blob:")) URL.revokeObjectURL(url);
+        })
+        setImages(files);
+        setImagePreviews(files.map((file) => URL.createObjectURL(file)))
 
         // Revoke old temporary previews.
         previews.forEach((preview) => {
