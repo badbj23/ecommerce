@@ -1,6 +1,6 @@
 
 import { useQuery } from "@tanstack/react-query";
-import { OrderApi, statsApi } from "../lib/api.js";
+import { orderApi, statsApi } from "../lib/api.js";
 import {
     DollarSignIcon,
     PackageIcon,
@@ -16,7 +16,7 @@ function Dashboard() {
         isError: orderError,
     } = useQuery({
         queryKey: ["orders"],
-        queryFn: OrderApi.getAll,
+        queryFn: orderApi.getAll,
     });
 
     const {
@@ -83,7 +83,7 @@ function Dashboard() {
                 ))}
             </div>
 
-            <div className="card bg-base-100 shadow">
+            <div className="card bg-base-100 shadow-xl">
                 <div className="card-body">
                     <h2 className="card-title">Recent Orders</h2>
 

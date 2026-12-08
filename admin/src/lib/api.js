@@ -27,14 +27,18 @@ export const productApi = {
         return data;
     },
 
-    delete: async (productid) => {
-        const { data } = await axiosInstance.delete(`/admin/products/${productid}`,);
+    delete: async (productId, token) => {
+        const { data } = await axiosInstance.delete(
+            `/admin/products/${productId}`,
+            {
+                headers: { Authorization: `Bearer ${token}` },
+            }
+        );
         return data;
     },
-
 };
 
-export const OrderApi = {
+export const orderApi = {
     getAll: async (token) => {
         const { data } = await axiosInstance.get("/admin/orders", {
             headers: { Authorization: `Bearer ${token}` },
@@ -42,7 +46,7 @@ export const OrderApi = {
         return data;
     },
 
-    updateOrder: async ({ orderId, status, token }) => {
+    update: async ({ orderId, status, token }) => {
         const { data } = await axiosInstance.patch(
             `/admin/orders/${orderId}/status`,
             { status },
@@ -62,3 +66,13 @@ export const statsApi = {
         return data;
     },
 };
+
+export const custyApi = {
+    getAll: async (token) => {
+        const { data } = await axiosInstance.get("/admin/customers", {
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        return data;
+    },
+};
+
