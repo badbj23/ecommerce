@@ -1,5 +1,5 @@
-
-import { OrderApi } from "../lib/api.js";
+import { useAuth } from "@clerk/clerk-react";
+import {orderApi} from "../lib/api.js";
 import { formatDate } from "../lib/utils.js";
 import {
     useMutation,
@@ -10,6 +10,16 @@ import {
 function Orders() {
     const queryClient = useQueryClient();
 
+    const { getToken } = useAuth();
+
+    const { data: newordersData, nowLoading } = useQuery({
+        queryKey: ["orders"],
+        queryFn: async () => {
+            const token = await getToken();
+            return orderApi.getAll(token);
+        }
+    });
+
     const {
         data: ordersData,
         isLoading,
@@ -17,11 +27,14 @@ function Orders() {
         error
     } = useQuery({
         queryKey: ["orders"],
-        queryFn: OrderApi.getAll
+        queryFn: orderApi.getAll
     });
 
     const updateStatus = useMutation({
-        mutationFn: OrderApi.update,
+        mutationFn: async ({ orderId, status }) => {
+            const token = await getToken();
+            return orderApi.update({ orderId, status, token });
+        },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["orders"] });
             queryClient.invalidateQueries({ queryKey: ["dashboardStats"] });
