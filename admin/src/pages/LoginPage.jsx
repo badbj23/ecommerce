@@ -2,8 +2,7 @@ import { SignIn } from "@clerk/clerk-react"
 
 function LoginPage() {
     return (
-        <div>
-            LoginPage
+        <div className="h-screen hero">
             <SignIn />
         </div>
     )
